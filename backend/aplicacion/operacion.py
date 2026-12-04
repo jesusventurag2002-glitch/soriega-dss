@@ -172,7 +172,13 @@ class CasosTablero:
                 'en_transito': self.repo.documentos(sucursal, ['despachado'], 'antiguos', 5),
                 'con_diferencias': self.repo.documentos(sucursal, ['recibido_con_diferencias'], 'antiguos', 5),
             },
-            'criticos': {'total': len(criticos), 'dias_cobertura': DIAS_COBERTURA_CRITICA, 'items': criticos[:5]},
+            'criticos': {
+                'total': len(criticos),
+                'agotados': sum(1 for c in criticos if c['dias_cobertura'] <= 0),
+                'sin_almacen': sum(1 for c in criticos if c['stock_almacen'] <= 0),
+                'dias_cobertura': DIAS_COBERTURA_CRITICA,
+                'items': criticos[:5],
+            },
             'capital_estancado': None if capital is None else {
                 'total': capital['resumen']['capital_total'], 'articulos': capital['resumen']['articulos'],
                 'dias_min': capital['dias_min'], 'fecha_corte': capital['fecha_corte'],

@@ -68,9 +68,9 @@ describe('Inicio de sesión', () => {
 
 describe('Menú por rol', () => {
   it.each([
-    ['root', '28691009', ['Carga de datos', 'Usuarios']],
-    ['compras', '123', ['Inicio', 'Traslados', 'Análisis de ventas', 'Capital estancado', 'Discrepancias']],
-    ['gerente', '123', ['Inicio', 'Traslados', 'Análisis de ventas', 'Capital estancado', 'Discrepancias']],
+    ['root', '28691009', ['Reposición / Compras', 'Carga de datos', 'Usuarios']],
+    ['compras', '123', ['Inicio', 'Traslados', 'Reposición / Compras', 'Análisis de ventas', 'Capital estancado', 'Discrepancias']],
+    ['gerente', '123', ['Inicio', 'Traslados', 'Reposición / Compras', 'Análisis de ventas', 'Capital estancado', 'Discrepancias']],
     ['tienda01', '123', ['Precios y stock', 'Despacho y recepción', 'Discrepancias', 'Promociones']],
     ['almacen01', '123', ['Precios y stock', 'Despacho y recepción', 'Discrepancias', 'Promociones']],
   ])('%s solo ve sus módulos', async (usuario, clave, esperado) => {

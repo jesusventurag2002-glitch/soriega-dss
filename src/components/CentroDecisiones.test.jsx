@@ -66,6 +66,28 @@ describe('Centro de decisiones', () => {
     expect(screen.getByText(/Maturín: falta inventario/)).toBeInTheDocument();
   });
 
+  it('muestra la tarjeta compacta de productos en riesgo y redirige a Reposición / Compras', async () => {
+    const { onIr } = montar({}, {
+      ...datosBase,
+      criticos: {
+        total: 12,
+        agotados: 4,
+        sin_almacen: 9,
+        dias_cobertura: 7,
+        items: [
+          {
+            codigo: 'A1', nombre: 'Aceite 1L', proveedor: 'Lubricantes SA', sucursal: 'Barcelona',
+            clasificacion_abc: 'A', stock: 0, stock_sede: 0, stock_almacen: 0, dias_cobertura: 0, traslado: null,
+          },
+        ],
+      },
+    });
+    expect(await screen.findByText('Productos en riesgo de agotamiento')).toBeInTheDocument();
+    expect(screen.getByText('Aceite 1L')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Gestionar reposición/i }));
+    expect(onIr).toHaveBeenCalledWith('reposicion');
+  });
+
   it('sin pendientes no inventa alertas', async () => {
     montar({}, {
       ...datosBase,

@@ -110,16 +110,22 @@ def reposicion(articulos, dem, abc, dias):
     return resultados
 
 
-def productos_criticos(dem, abc, nombres, abiertas_desde_almacen, sucursal=None, dias=DIAS_COBERTURA_CRITICA):
-    """Artículos A y B cuyo stock en una sucursal cubre menos de `dias` de su venta diaria.
+def productos_criticos(dem, abc, catalogo, abiertas_desde_almacen, sucursal=None, dias=DIAS_COBERTURA_CRITICA,
+                       clases=('A', 'B')):
+    """Artículos de las clases indicadas cuyo stock en una sucursal cubre menos de `dias` de su venta diaria.
 
     Solo se evalúan pares artículo-sucursal presentes en el inventario cargado: sin inventario no hay certeza
     de que el stock sea cero y no se genera la alerta.
+    `catalogo`: {código: Articulo} (o {código: nombre} para compatibilidad).
     """
     abiertos = {(t.articulo_codigo, t.destino): t for t in abiertas_desde_almacen}
+    clases_validas = set(clases)
     items = []
     for (codigo, suc), stock in dem.stock_sucursal.items():
-        if (sucursal and suc != sucursal) or codigo not in nombres or abc.get(codigo) not in ('A', 'B'):
+        if (sucursal and suc != sucursal) or codigo not in catalogo:
+            continue
+        clase = abc.get(codigo, 'C')
+        if clase not in clases_validas:
             continue
         vpd = dem.vpd_sucursal.get((codigo, suc), 0)
         if vpd <= 0:
@@ -127,11 +133,31 @@ def productos_criticos(dem, abc, nombres, abiertas_desde_almacen, sucursal=None,
         cobertura = max(stock, 0) / vpd
         if cobertura >= dias:
             continue
+        art = catalogo[codigo]
+        if isinstance(art, str):
+            nombre, grupo, proveedor, costo = art, 'Sin Grupo', 'Proveedor General', 0.0
+        else:
+            nombre = art.nombre
+            grupo = art.nombredegrupo or 'Sin Grupo'
+            proveedor = art.proveedor or 'Proveedor General'
+            costo = round(float(art.costoex or 0), 4)
+        cobertura_redondeada = round(cobertura, 1)
+        stock_almacen = dem.stock_almacen.get(codigo, 0)
         t = abiertos.get((codigo, suc))
         items.append({
-            'codigo': codigo, 'nombre': nombres[codigo], 'sucursal': suc, 'clasificacion_abc': abc[codigo],
-            'stock': stock, 'venta_diaria': round(vpd, 2), 'cobertura_dias': round(cobertura, 1),
-            'stock_almacen': dem.stock_almacen.get(codigo, 0),
+            'codigo': codigo,
+            'nombre': nombre,
+            'nombredegrupo': grupo,
+            'proveedor': proveedor,
+            'costoex': costo,
+            'sucursal': suc,
+            'clasificacion_abc': clase,
+            'stock': stock,
+            'stock_sede': stock,
+            'venta_diaria': round(vpd, 2),
+            'cobertura_dias': cobertura_redondeada,
+            'dias_cobertura': cobertura_redondeada,
+            'stock_almacen': stock_almacen,
             'traslado': {'id': t.documento_id, 'folio': folio(t.documento), 'estado': t.estado} if t else None,
         })
     items.sort(key=lambda i: (i['clasificacion_abc'], i['cobertura_dias'], i['nombre']))

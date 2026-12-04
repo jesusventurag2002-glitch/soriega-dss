@@ -106,8 +106,46 @@ export const revisarDiscrepancia = (id, resolucion) =>
 
 // ---- Centro de decisiones ----
 export const obtenerDashboard = (sucursal) => pedir('/api/dashboard', { params: { sucursal } });
-export const obtenerCriticos = (sucursal) => pedir('/api/inventario/criticos', { params: { sucursal } });
+export const obtenerCriticos = (sucursal, { dias, clases } = {}) =>
+  pedir('/api/inventario/criticos', { params: { sucursal, dias, clases } });
 export const listarImportaciones = () => pedir('/api/importaciones').then((d) => d.importaciones);
+
+// ---- Reposición al proveedor ----
+export const crearSolicitudReposicion = (datos) =>
+  pedir('/api/reposicion-proveedor', { metodo: 'POST', cuerpo: datos }).then((d) => d.solicitud);
+
+export async function exportarSolicitudReposicion({ id, datos, formato = 'xlsx' }) {
+  let respuesta;
+  try {
+    if (id != null) {
+      respuesta = await fetch(`${API_URL}/api/reposicion-proveedor/${id}/exportar?formato=${encodeURIComponent(formato)}`, {
+        headers: cabecerasUsuario(),
+      });
+    } else {
+      respuesta = await fetch(`${API_URL}/api/reposicion-proveedor?formato=${encodeURIComponent(formato)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...cabecerasUsuario() },
+        body: JSON.stringify(datos),
+      });
+    }
+  } catch {
+    throw new ErrorApi('No se pudo conectar con el servidor. Verifica que el backend esté activo.', 0);
+  }
+  if (!respuesta.ok) {
+    const data = await respuesta.json().catch(() => ({}));
+    throw new ErrorApi(data.error || `Error del servidor (HTTP ${respuesta.status}).`, respuesta.status, data);
+  }
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? '';
+  const utf8 = disposicion.match(/filename\*=UTF-8''([^;]+)/i);
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(await respuesta.blob());
+  enlace.download =
+    utf8
+      ? decodeURIComponent(utf8[1])
+      : disposicion.match(/filename="?([^";]+)/)?.[1] ?? `reposicion-proveedor.${formato}`;
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+}
 
 // Ventas de un mes por sucursal y grupo. Sin periodo, el backend usa el mes de la última venta registrada.
 // `excluir`: ids de excepciones a dejar fuera ([] = facturación bruta); sin indicarlo, las de la hoja ANAL.
