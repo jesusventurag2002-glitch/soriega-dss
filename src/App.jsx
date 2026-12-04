@@ -3,6 +3,7 @@ import Login from './components/Login.jsx';
 import Layout from './components/Layout.jsx';
 import CentroDecisiones from './components/CentroDecisiones.jsx';
 import TrasladosModulo, { FILTROS_INICIALES } from './components/traslados/TrasladosModulo.jsx';
+import ProductosEnRiesgo from './components/ProductosEnRiesgo.jsx';
 import ConfiguracionInicial from './components/ConfiguracionInicial.jsx';
 import PanelCapitalEstancado from './components/PanelCapitalEstancado.jsx';
 import AnalisisVentas from './components/AnalisisVentas.jsx';
@@ -75,6 +76,13 @@ function Escritorio({ usuario }) {
           onFiltros={setFiltrosTraslados}
           detalleId={detalleTraslado}
           onDetalle={setDetalleTraslado}
+        />
+      )}
+      {vista === 'reposicion' && (
+        <ProductosEnRiesgo
+          sucursal={sucursal}
+          puedeSolicitar={puede('reposicion_proveedor')}
+          onAbrirTraslado={abrirTraslado}
         />
       )}
       {vista === 'ventas' && <AnalisisVentas onVolver={() => cambiarVista('inicio')} />}

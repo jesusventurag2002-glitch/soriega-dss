@@ -22,9 +22,10 @@ class CasosDemanda:
     def reposicion(self, dias):
         return dom.reposicion(self.repo.articulos(), self._demanda(), self.clasificacion_abc(), dias)
 
-    def productos_criticos(self, sucursal=None, dias=dom.DIAS_COBERTURA_CRITICA):
-        return dom.productos_criticos(self._demanda(), self.clasificacion_abc(), self.repo.nombres(),
-                                      self.traslados.lineas_abiertas(origen=ALMACEN), sucursal, dias)
+    def productos_criticos(self, sucursal=None, dias=dom.DIAS_COBERTURA_CRITICA, clases=('A', 'B')):
+        catalogo = {a.codigo: a for a in self.repo.articulos()}
+        return dom.productos_criticos(self._demanda(), self.clasificacion_abc(), catalogo,
+                                      self.traslados.lineas_abiertas(origen=ALMACEN), sucursal, dias, clases)
 
     def capital_estancado(self, dias_min, sucursal=None):
         return dom.capital_estancado(*self.repo.rango_ventas(), self.repo.ultima_venta(), self.repo.existencias(),

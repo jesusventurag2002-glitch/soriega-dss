@@ -176,3 +176,40 @@ class Importacion(db.Model):
     fecha_importacion = db.Column(db.DateTime, nullable=False)
     datos_hasta = db.Column(db.Date)  # última fecha contenida en el archivo, cuando la trae (ventas, tasas)
     usuario = db.Column(db.String(100))
+
+
+class SolicitudReposicion(db.Model):
+    """Solicitud de reposición al proveedor generada desde productos en riesgo de agotamiento."""
+    __tablename__ = 'solicitudes_reposicion'
+    id = db.Column(db.Integer, primary_key=True)
+    horizonte_dias = db.Column(db.Integer, nullable=False, default=30)
+    observaciones = db.Column(db.Text)
+    total_articulos = db.Column(db.Integer, nullable=False, default=0)
+    total_unidades = db.Column(db.Integer, nullable=False, default=0)
+    costo_total_usd = db.Column(db.Numeric(14, 2), nullable=False, default=0)
+    estado = db.Column(db.String(30), nullable=False, default='registrada', index=True)
+    creado_por = db.Column(db.String(100), nullable=False)
+    creado_rol = db.Column(db.String(30), nullable=False)
+    creado_en = db.Column(db.DateTime, nullable=False, index=True)
+    lineas = db.relationship('SolicitudReposicionLinea', backref='solicitud', order_by='SolicitudReposicionLinea.id',
+                             lazy='selectin', cascade='all, delete-orphan')
+
+
+class SolicitudReposicionLinea(db.Model):
+    """Artículo incluido en una solicitud de reposición al proveedor."""
+    __tablename__ = 'solicitudes_reposicion_lineas'
+    id = db.Column(db.Integer, primary_key=True)
+    solicitud_id = db.Column(db.Integer, db.ForeignKey('solicitudes_reposicion.id'), nullable=False, index=True)
+    proveedor = db.Column(db.String(150), nullable=False, index=True)
+    articulo_codigo = db.Column(db.String(50), nullable=False, index=True)
+    articulo_nombre = db.Column(db.String(255), nullable=False)
+    nombredegrupo = db.Column(db.String(100), default='Sin Grupo')
+    clasificacion_abc = db.Column(db.String(1))
+    sucursal = db.Column(db.String(100))
+    stock_sede = db.Column(db.Integer)
+    stock_almacen = db.Column(db.Integer)
+    venta_diaria = db.Column(db.Float)
+    dias_cobertura = db.Column(db.Float)
+    cantidad = db.Column(db.Integer, nullable=False)
+    costo_unitario = db.Column(db.Numeric(12, 4), nullable=False, default=0)
+    subtotal_usd = db.Column(db.Numeric(14, 2), nullable=False, default=0)

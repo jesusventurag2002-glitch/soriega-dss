@@ -26,6 +26,13 @@ def crear_blueprint(casos: CasosDemanda):
     def listar_criticos():
         sucursal = texto(request.args.get('sucursal')) or None
         dias = min(max(request.args.get('dias', default=DIAS_COBERTURA_CRITICA, type=int), 1), 365)
-        return jsonify(success=True, dias_cobertura=dias, items=casos.productos_criticos(sucursal, dias))
+        clases_param = texto(request.args.get('clases'))
+        if clases_param:
+            clases = tuple(c for c in (x.strip().upper() for x in clases_param.split(',')) if c in ('A', 'B', 'C'))
+            if not clases:
+                clases = ('A', 'B')
+        else:
+            clases = ('A', 'B')
+        return jsonify(success=True, dias_cobertura=dias, items=casos.productos_criticos(sucursal, dias, clases))
 
     return bp

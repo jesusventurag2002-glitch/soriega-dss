@@ -11,6 +11,7 @@ from flask_cors import CORS
 from adaptadores.entrada.demanda import crear_blueprint as blueprint_demanda
 from adaptadores.entrada.importacion import crear_blueprint as blueprint_importacion
 from adaptadores.entrada.operacion import crear_blueprint as blueprint_operacion
+from adaptadores.entrada.reposicion import crear_blueprint as blueprint_reposicion
 from adaptadores.entrada.traslados import crear_blueprint as blueprint_traslados
 from adaptadores.entrada.ventas import crear_blueprint as blueprint_ventas
 from adaptadores.salida.lector_pandas import LectorPandas
@@ -19,11 +20,13 @@ from adaptadores.salida.repo_cargas import RepositorioCargasSQL
 from adaptadores.salida.repo_demanda import RepositorioDemandaSQL
 from adaptadores.salida.repo_inventario import InventarioSQL
 from adaptadores.salida.repo_operacion import RepositorioAccionesSQL, RepositorioTableroSQL, RepositorioTiendaSQL
+from adaptadores.salida.repo_reposicion import RepositorioReposicionSQL
 from adaptadores.salida.repo_traslados import RepositorioTrasladosSQL
 from adaptadores.salida.repo_ventas import RepositorioVentasSQL
 from aplicacion.demanda import CasosDemanda
 from aplicacion.importacion import CasosImportacion
 from aplicacion.operacion import CasosEstancado, CasosTablero, CasosTienda
+from aplicacion.reposicion import CasosReposicion
 from aplicacion.traslados import CasosTraslados
 from aplicacion.ventas import CasosVentas
 # Las pruebas de integración preparan datos con los modelos y la migración a través de este módulo.
@@ -69,6 +72,7 @@ demanda = CasosDemanda(RepositorioDemandaSQL(), traslados)
 app.register_blueprint(blueprint_traslados(
     CasosTraslados(traslados, inventario, demanda.sugerencias_traslado, demanda.clasificacion_abc)))
 app.register_blueprint(blueprint_demanda(demanda))
+app.register_blueprint(blueprint_reposicion(CasosReposicion(RepositorioReposicionSQL())))
 app.register_blueprint(blueprint_ventas(CasosVentas(RepositorioVentasSQL())))
 app.register_blueprint(blueprint_importacion(CasosImportacion(RepositorioCargasSQL(), LectorPandas())))
 app.register_blueprint(blueprint_operacion(

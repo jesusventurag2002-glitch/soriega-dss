@@ -6,12 +6,11 @@ import {
 import Encabezado, { EstadoVacio } from './ui/Encabezado.jsx';
 import Boton from './ui/Boton.jsx';
 import Aviso from './ui/Aviso.jsx';
-import PanelLateral from './ui/PanelLateral.jsx';
 import { AbcBadge } from './Badges.jsx';
 import WidgetVentas from './WidgetVentas.jsx';
 import HistorialMovimientos from './HistorialMovimientos.jsx';
 import { fechaHora } from './traslados/estados.js';
-import { obtenerCriticos, obtenerDashboard } from '../services/api.js';
+import { obtenerDashboard } from '../services/api.js';
 import { fechaLocal, usd } from '../utils/formato.js';
 
 const fecha = (iso) => (iso ? fechaLocal(iso).toLocaleDateString('es-VE') : null);
@@ -77,25 +76,84 @@ function FilaTraslado({ t, onAbrir, extra }) {
   );
 }
 
-function FilaCritico({ c, onAbrirTraslado }) {
+// Tarjeta ejecutiva compacta de productos en riesgo: KPIs + top 5 urgentes + salto a Reposición / Compras.
+function ResumenRiesgoAgotamiento({ criticos, onGestionar, onAbrirTraslado }) {
+  const agotados = criticos.agotados ?? criticos.items.filter((c) => (c.dias_cobertura ?? c.cobertura_dias ?? 0) <= 0).length;
+  const sinAlmacen = criticos.sin_almacen ?? criticos.items.filter((c) => (c.stock_almacen ?? 0) <= 0).length;
+  const urgentes = criticos.items.slice(0, 5);
+
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <AbcBadge clase={c.clasificacion_abc} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-900">{c.nombre}</p>
-        <p className="text-xs text-slate-500">
-          {c.sucursal} · stock {c.stock} · vende {c.venta_diaria}/día ·{' '}
-          <span className="font-semibold text-red-700">{c.cobertura_dias} días de cobertura</span> · almacén {c.stock_almacen}
-        </p>
+    <section className="rounded-xl bg-white p-4 sm:p-5 ring-1 ring-slate-200">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="lg:w-64 shrink-0">
+          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+            <Flame className="h-4 w-4 text-red-600" aria-hidden="true" />
+            Productos en riesgo de agotamiento
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Clases A y B con menos de {criticos.dias_cobertura} días de cobertura
+          </p>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-lg bg-red-50/80 px-3 py-2 ring-1 ring-red-200/70">
+              <p className="text-[11px] font-medium text-red-700">Agotados (0 d)</p>
+              <p className="text-xl font-bold tabular-nums text-red-900">{agotados.toLocaleString('es-VE')}</p>
+            </div>
+            <div className="rounded-lg bg-amber-50/80 px-3 py-2 ring-1 ring-amber-200/70">
+              <p className="text-[11px] font-medium text-amber-800">En riesgo (≤ {criticos.dias_cobertura}d)</p>
+              <p className="text-xl font-bold tabular-nums text-amber-950">{criticos.total.toLocaleString('es-VE')}</p>
+            </div>
+          </div>
+
+          {sinAlmacen > 0 && (
+            <p className="mt-2 text-xs text-slate-500">
+              <strong className="text-slate-700">{sinAlmacen.toLocaleString('es-VE')}</strong> con almacén en 0 (requieren compra al proveedor).
+            </p>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 divide-y divide-slate-100 rounded-lg border border-slate-100 bg-slate-50/40">
+          {urgentes.map((c) => {
+            const dias = c.dias_cobertura ?? c.cobertura_dias ?? 0;
+            return (
+              <div key={`${c.codigo}-${c.sucursal}`} className="flex items-center gap-3 px-3 py-2">
+                <AbcBadge clase={c.clasificacion_abc} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-900">{c.nombre}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {c.sucursal} · {c.proveedor || 'Proveedor General'} · sede {c.stock_sede ?? c.stock} · almacén {c.stock_almacen}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ${
+                    dias <= 0 ? 'bg-red-100 text-red-800 ring-red-200' : 'bg-amber-50 text-amber-800 ring-amber-200'
+                  }`}
+                >
+                  {dias <= 0 ? 'Agotado' : `${dias} d`}
+                </span>
+                {c.traslado && onAbrirTraslado && (
+                  <button
+                    type="button"
+                    onClick={() => onAbrirTraslado(c.traslado.id)}
+                    className="hidden shrink-0 font-mono text-xs font-medium text-sky-700 hover:underline sm:inline"
+                  >
+                    {c.traslado.folio}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onGestionar}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 lg:self-center"
+        >
+          Gestionar reposición <ArrowRight className="h-4 w-4" />
+        </button>
       </div>
-      {c.traslado ? (
-        <Boton tamano="sm" onClick={() => onAbrirTraslado(c.traslado.id)}>
-          {c.traslado.folio}
-        </Boton>
-      ) : (
-        <span className="whitespace-nowrap text-xs text-slate-400">{c.stock_almacen > 0 ? 'Sin traslado abierto' : 'Sin stock en almacén'}</span>
-      )}
-    </div>
+    </section>
   );
 }
 
@@ -154,7 +212,6 @@ export default function CentroDecisiones({ usuario, sucursal, onSucursal, onIrTr
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
-  const [criticos, setCriticos] = useState(null); // panel con el listado completo
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -171,15 +228,6 @@ export default function CentroDecisiones({ usuario, sucursal, onSucursal, onIrTr
   useEffect(() => {
     cargar();
   }, [cargar]);
-
-  const verCriticos = async () => {
-    setCriticos({ cargando: true });
-    try {
-      setCriticos(await obtenerCriticos(sucursal));
-    } catch (e) {
-      setCriticos({ error: e.message });
-    }
-  };
 
   const filtroSucursal = sucursal ? { sucursal } : {};
   const t = datos?.traslados;
@@ -294,7 +342,7 @@ export default function CentroDecisiones({ usuario, sucursal, onSucursal, onIrTr
               etiqueta="Productos críticos"
               detalle={`A y B con menos de ${datos.criticos.dias_cobertura} días de cobertura`}
               alerta={datos.criticos.total > 0}
-              onClick={verCriticos}
+              onClick={() => onIr('reposicion')}
             />
             <Indicador
               icono={AlertOctagon}
@@ -312,6 +360,14 @@ export default function CentroDecisiones({ usuario, sucursal, onSucursal, onIrTr
             />
           </div>
 
+          {datos.criticos.total > 0 && (
+            <ResumenRiesgoAgotamiento
+              criticos={datos.criticos}
+              onGestionar={() => onIr('reposicion')}
+              onAbrirTraslado={onAbrirTraslado}
+            />
+          )}
+
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {!hayPendientes && <Aviso tono="exito" titulo="Nada requiere atención en esta vista" />}
 
@@ -327,22 +383,6 @@ export default function CentroDecisiones({ usuario, sucursal, onSucursal, onIrTr
                 >
                   {datos.pendientes.por_aprobar.map((x) => (
                     <FilaTraslado key={x.id} t={x} onAbrir={onAbrirTraslado} />
-                  ))}
-                </Bloque>
-              )}
-
-              {datos.criticos.total > 0 && (
-                <Bloque
-                  titulo="Productos en riesgo de agotamiento"
-                  icono={Flame}
-                  accion={
-                    <Boton tamano="sm" variante="fantasma" onClick={verCriticos}>
-                      Ver los {datos.criticos.total}
-                    </Boton>
-                  }
-                >
-                  {datos.criticos.items.map((c) => (
-                    <FilaCritico key={`${c.codigo}-${c.sucursal}`} c={c} onAbrirTraslado={onAbrirTraslado} />
                   ))}
                 </Bloque>
               )}
@@ -388,35 +428,6 @@ export default function CentroDecisiones({ usuario, sucursal, onSucursal, onIrTr
           <HistorialMovimientos eventos={datos.actividad} onAbrir={onAbrirTraslado} />
         </div>
       )}
-
-      <PanelLateral
-        abierto={criticos != null}
-        titulo="Productos en riesgo de agotamiento"
-        subtitulo={`${sucursal || 'Todas las sucursales'} · clases A y B con menos de ${datos?.criticos.dias_cobertura ?? 7} días de cobertura`}
-        onCerrar={() => setCriticos(null)}
-      >
-        {criticos?.cargando && <div className="m-5 h-40 animate-pulse rounded-xl bg-slate-100" />}
-        {criticos?.error && <Aviso tono="error" className="m-5">{criticos.error}</Aviso>}
-        {criticos?.items && (
-          <div className="divide-y divide-slate-100">
-            {criticos.items.length === 0 && <p className="p-6 text-center text-sm text-slate-500">No hay productos críticos.</p>}
-            {criticos.items.map((c) => (
-              <FilaCritico
-                key={`${c.codigo}-${c.sucursal}`}
-                c={c}
-                onAbrirTraslado={(id) => {
-                  setCriticos(null);
-                  onAbrirTraslado(id);
-                }}
-              />
-            ))}
-            <p className="px-4 py-3 text-xs text-slate-400">
-              Cobertura = existencia en la sucursal ÷ venta diaria (ventas comerciales). Para reponer los que no tienen traslado
-              abierto, usa «Generar propuestas» en Traslados.
-            </p>
-          </div>
-        )}
-      </PanelLateral>
     </div>
   );
 }

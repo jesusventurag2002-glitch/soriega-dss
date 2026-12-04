@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ArrowLeftRight, BarChart3, AlertOctagon, Database, Users, ClipboardX, Megaphone, Tag, Truck,
+  LayoutDashboard, ArrowLeftRight, BarChart3, AlertOctagon, Database, Users, ClipboardX, Megaphone, Tag, Truck, ShoppingCart,
 } from 'lucide-react';
 
 const PISO_VENTA = ['consultar_stock', 'consultar_precios', 'recibir_mercancia', 'reportar_discrepancias', 'ver_promociones'];
@@ -9,15 +9,15 @@ const PISO_VENTA = ['consultar_stock', 'consultar_precios', 'recibir_mercancia',
 export const ROLES = {
   root: {
     etiqueta: 'Administrador del sistema',
-    permisos: ['carga_datos', 'usuarios'],
+    permisos: ['carga_datos', 'usuarios', 'reposicion_proveedor'],
   },
   procura_compras: {
     etiqueta: 'Procura y Compras',
-    permisos: ['inicio', 'traslados', 'ventas', 'estancado', 'crear_promociones', 'revisar_discrepancias'],
+    permisos: ['inicio', 'traslados', 'ventas', 'estancado', 'crear_promociones', 'revisar_discrepancias', 'reposicion_proveedor'],
   },
   gerente: {
     etiqueta: 'Gerente',
-    permisos: ['inicio', 'traslados', 'ventas', 'estancado', 'crear_promociones', 'revisar_discrepancias'],
+    permisos: ['inicio', 'traslados', 'ventas', 'estancado', 'crear_promociones', 'revisar_discrepancias', 'reposicion_proveedor'],
   },
   piso_venta: {
     etiqueta: 'Piso de venta',
@@ -38,6 +38,7 @@ export const VISTAS = [
   { id: 'inicio', texto: 'Inicio', icono: LayoutDashboard, permisos: ['inicio'] },
   { id: 'logistica', texto: 'Despacho y recepción', icono: Truck, permisos: ['despachar_mercancia', 'recibir_mercancia'] },
   { id: 'traslados', texto: 'Traslados', icono: ArrowLeftRight, permisos: ['traslados'] },
+  { id: 'reposicion', texto: 'Reposición / Compras', icono: ShoppingCart, permisos: ['reposicion_proveedor'] },
   { id: 'ventas', texto: 'Análisis de ventas', icono: BarChart3, permisos: ['ventas'] },
   { id: 'estancado', texto: 'Capital estancado', icono: AlertOctagon, permisos: ['estancado'] },
   { id: 'discrepancias', texto: 'Discrepancias', icono: ClipboardX, permisos: ['reportar_discrepancias', 'revisar_discrepancias'] },
